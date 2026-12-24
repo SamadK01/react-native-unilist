@@ -1,13 +1,17 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "removeComments": true
+  },
   "exclude": [
     "node_modules",
     "**/__tests__/**",
     "**/*.test.*",
     "**/*.spec.*",
-    "SampleProject/**",
     "example/**",
-    "App.tsx",
     "tests/**"
   ]
 }

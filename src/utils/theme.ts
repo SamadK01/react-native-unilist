@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { Appearance } from 'react-native';
 
 /** Theme mode accepted by {@link ThemeManager.setThemeType}. */
 export type ThemeType = 'light' | 'dark' | 'auto' | 'custom';
@@ -40,83 +41,34 @@ export interface Theme {
     xl: number;
   };
   typography: {
-    heading: {
-      fontSize: number;
-      fontWeight: string;
-      lineHeight: number;
-    };
-    subheading: {
-      fontSize: number;
-      fontWeight: string;
-      lineHeight: number;
-    };
-    body: {
-      fontSize: number;
-      fontWeight: string;
-      lineHeight: number;
-    };
-    caption: {
-      fontSize: number;
-      fontWeight: string;
-      lineHeight: number;
-    };
+    heading: { fontSize: number; fontWeight: string; lineHeight: number };
+    subheading: { fontSize: number; fontWeight: string; lineHeight: number };
+    body: { fontSize: number; fontWeight: string; lineHeight: number };
+    caption: { fontSize: number; fontWeight: string; lineHeight: number };
   };
 }
 
-// Predefined color schemes
 /** Accent overrides keyed by {@link ColorScheme}. */
 export const colorSchemes: Record<ColorScheme, Partial<ThemeColors>> = {
-  blue: {
-    primary: '#007AFF',
-    secondary: '#5856D6',
-    success: '#34C759',
-    warning: '#FF9500',
-    error: '#FF3B30',
-    info: '#5AC8FA',
-  },
-  green: {
-    primary: '#34C759',
-    secondary: '#30D158',
-    success: '#34C759',
-    warning: '#FF9500',
-    error: '#FF3B30',
-    info: '#5AC8FA',
-  },
-  purple: {
-    primary: '#AF52DE',
-    secondary: '#5856D6',
-    success: '#34C759',
-    warning: '#FF9500',
-    error: '#FF3B30',
-    info: '#5AC8FA',
-  },
-  orange: {
-    primary: '#FF9500',
-    secondary: '#FF6B35',
-    success: '#34C759',
-    warning: '#FF9500',
-    error: '#FF3B30',
-    info: '#5AC8FA',
-  },
-  red: {
-    primary: '#FF3B30',
-    secondary: '#FF6B6B',
-    success: '#34C759',
-    warning: '#FF9500',
-    error: '#FF3B30',
-    info: '#5AC8FA',
-  },
-  custom: {
-    primary: '#007AFF',
-    secondary: '#5856D6',
-    success: '#34C759',
-    warning: '#FF9500',
-    error: '#FF3B30',
-    info: '#5AC8FA',
+  blue: { primary: '#007AFF', secondary: '#5856D6', success: '#34C759', warning: '#FF9500', error: '#FF3B30', info: '#5AC8FA' },
+  green: { primary: '#34C759', secondary: '#30D158', success: '#34C759', warning: '#FF9500', error: '#FF3B30', info: '#5AC8FA' },
+  purple: { primary: '#AF52DE', secondary: '#5856D6', success: '#34C759', warning: '#FF9500', error: '#FF3B30', info: '#5AC8FA' },
+  orange: { primary: '#FF9500', secondary: '#FF6B35', success: '#34C759', warning: '#FF9500', error: '#FF3B30', info: '#5AC8FA' },
+  red: { primary: '#FF3B30', secondary: '#FF6B6B', success: '#34C759', warning: '#FF9500', error: '#FF3B30', info: '#5AC8FA' },
+  custom: { primary: '#007AFF', secondary: '#5856D6', success: '#34C759', warning: '#FF9500', error: '#FF3B30', info: '#5AC8FA' },
+};
+
+const sharedMetrics = {
+  spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 },
+  borderRadius: { sm: 4, md: 8, lg: 12, xl: 16 },
+  typography: {
+    heading: { fontSize: 24, fontWeight: '600', lineHeight: 32 },
+    subheading: { fontSize: 18, fontWeight: '500', lineHeight: 24 },
+    body: { fontSize: 16, fontWeight: '400', lineHeight: 24 },
+    caption: { fontSize: 14, fontWeight: '400', lineHeight: 20 },
   },
 };
 
-// Light theme
 /** Default light theme token set. */
 export const lightTheme: Theme = {
   type: 'light',
@@ -125,54 +77,18 @@ export const lightTheme: Theme = {
     secondary: '#5856D6',
     background: '#FFFFFF',
     surface: '#F8F9FA',
-    text: '#1A1A1A',
-    textSecondary: '#666666',
-    border: '#E1E5E9',
+    text: '#111827',
+    textSecondary: '#6B7280',
+    border: '#E5E7EB',
     shadow: '#000000',
     success: '#34C759',
     warning: '#FF9500',
     error: '#FF3B30',
     info: '#5AC8FA',
   },
-  spacing: {
-    xs: 4,
-    sm: 8,
-    md: 16,
-    lg: 24,
-    xl: 32,
-    xxl: 48,
-  },
-  borderRadius: {
-    sm: 4,
-    md: 8,
-    lg: 12,
-    xl: 16,
-  },
-  typography: {
-    heading: {
-      fontSize: 24,
-      fontWeight: '600',
-      lineHeight: 32,
-    },
-    subheading: {
-      fontSize: 18,
-      fontWeight: '500',
-      lineHeight: 24,
-    },
-    body: {
-      fontSize: 16,
-      fontWeight: '400',
-      lineHeight: 24,
-    },
-    caption: {
-      fontSize: 14,
-      fontWeight: '400',
-      lineHeight: 20,
-    },
-  },
+  ...sharedMetrics,
 };
 
-// Dark theme
 /** Default dark theme token set. */
 export const darkTheme: Theme = {
   type: 'dark',
@@ -181,8 +97,8 @@ export const darkTheme: Theme = {
     secondary: '#5E5CE6',
     background: '#000000',
     surface: '#1C1C1E',
-    text: '#FFFFFF',
-    textSecondary: '#8E8E93',
+    text: '#F9FAFB',
+    textSecondary: '#9CA3AF',
     border: '#38383A',
     shadow: '#000000',
     success: '#30D158',
@@ -190,47 +106,19 @@ export const darkTheme: Theme = {
     error: '#FF453A',
     info: '#64D2FF',
   },
-  spacing: {
-    xs: 4,
-    sm: 8,
-    md: 16,
-    lg: 24,
-    xl: 32,
-    xxl: 48,
-  },
-  borderRadius: {
-    sm: 4,
-    md: 8,
-    lg: 12,
-    xl: 16,
-  },
-  typography: {
-    heading: {
-      fontSize: 24,
-      fontWeight: '600',
-      lineHeight: 32,
-    },
-    subheading: {
-      fontSize: 18,
-      fontWeight: '500',
-      lineHeight: 24,
-    },
-    body: {
-      fontSize: 16,
-      fontWeight: '400',
-      lineHeight: 24,
-    },
-    caption: {
-      fontSize: 14,
-      fontWeight: '400',
-      lineHeight: 20,
-    },
-  },
+  ...sharedMetrics,
 };
 
-// Theme manager
+function resolveSystemScheme(): 'light' | 'dark' {
+  try {
+    return Appearance?.getColorScheme?.() === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
 /**
- * App-wide theme store with subscriptions used by {@link useTheme}.
+ * App-wide theme store with zero-allocation subscriptions used by {@link useTheme}.
  *
  * @example
  * ```ts
@@ -240,13 +128,21 @@ export const darkTheme: Theme = {
 export class ThemeManager {
   private static instance: ThemeManager;
   private currentTheme: Theme = lightTheme;
-  private listeners: ((theme: Theme) => void)[] = [];
+  private listeners = new Set<(theme: Theme) => void>();
+
+  /** Pre-bound subscribe handler for `useSyncExternalStore`. */
+  readonly subscribeBound: (listener: (theme: Theme) => void) => () => void;
+  /** Pre-bound snapshot getter for `useSyncExternalStore`. */
+  readonly getSnapshotBound: () => Theme;
+
+  constructor() {
+    this.subscribeBound = (listener) => this.subscribe(listener);
+    this.getSnapshotBound = () => this.getTheme();
+  }
 
   /** Returns the shared manager instance. */
   static getInstance(): ThemeManager {
-    if (!ThemeManager.instance) {
-      ThemeManager.instance = new ThemeManager();
-    }
+    if (!ThemeManager.instance) ThemeManager.instance = new ThemeManager();
     return ThemeManager.instance;
   }
 
@@ -261,65 +157,40 @@ export class ThemeManager {
     this.notifyListeners();
   }
 
-  /** Selects a built-in mode and accent palette. */
+  /** Selects a built-in mode (`light`, `dark`, `auto`) and accent palette. */
   setThemeType(type: ThemeType, colorScheme: ColorScheme = 'blue'): void {
-    let baseTheme: Theme;
-    
-    switch (type) {
-      case 'dark':
-        baseTheme = darkTheme;
-        break;
-      case 'light':
-      default:
-        baseTheme = lightTheme;
-        break;
-    }
-
-    // Apply color scheme
+    const resolvedMode = type === 'auto' ? resolveSystemScheme() : type;
+    const baseTheme = resolvedMode === 'dark' ? darkTheme : lightTheme;
     const schemeColors = colorSchemes[colorScheme];
-    const updatedTheme: Theme = {
+    this.setTheme({
       ...baseTheme,
-      type,
-      colors: {
-        ...baseTheme.colors,
-        ...schemeColors,
-      },
-    };
-
-    this.setTheme(updatedTheme);
+      type: resolvedMode === 'dark' ? 'dark' : type === 'auto' ? 'light' : type,
+      colors: { ...baseTheme.colors, ...schemeColors },
+    });
   }
 
   /** Merges custom semantic colors into the active theme. */
   setCustomTheme(customColors: Partial<ThemeColors>): void {
-    const updatedTheme: Theme = {
+    this.setTheme({
       ...this.currentTheme,
       type: 'custom',
-      colors: {
-        ...this.currentTheme.colors,
-        ...customColors,
-      },
-    };
-
-    this.setTheme(updatedTheme);
+      colors: { ...this.currentTheme.colors, ...customColors },
+    });
   }
 
   /** Adds a listener and returns its unsubscribe function. */
   subscribe(listener: (theme: Theme) => void): () => void {
-    this.listeners.push(listener);
+    this.listeners.add(listener);
     return () => {
-      const index = this.listeners.indexOf(listener);
-      if (index > -1) {
-        this.listeners.splice(index, 1);
-      }
+      this.listeners.delete(listener);
     };
   }
 
   private notifyListeners(): void {
-    this.listeners.forEach(listener => listener(this.currentTheme));
+    this.listeners.forEach((listener) => listener(this.currentTheme));
   }
 }
 
-// Hook for using theme
 /**
  * React hook that rerenders when the shared theme changes.
  *
@@ -331,5 +202,5 @@ export class ThemeManager {
  */
 export const useTheme = (): Theme => {
   const manager = ThemeManager.getInstance();
-  return useSyncExternalStore(manager.subscribe.bind(manager), manager.getTheme.bind(manager), manager.getTheme.bind(manager));
+  return useSyncExternalStore(manager.subscribeBound, manager.getSnapshotBound, manager.getSnapshotBound);
 };

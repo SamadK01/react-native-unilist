@@ -1,54 +1,169 @@
-# react-native-unilist v2: AI integration guide
+# react-native-unilist v3 — Complete AI Integration Guide
 
-## Generic list
+`react-native-unilist` is a zero-dependency React Native & Expo AI chat, universal LLM streaming, and virtualized list engine (React 18 & 19, RN 0.74+, Fabric New Architecture compatible, Dual CommonJS + ESM, iOS/Android/Web). It uses React Native `FlatList` by default and accepts `listComponent={FlashList}` or `listComponent={LegendList}`.
+
+## 1. AI Chat with 1-Line Universal LLM Streaming (OpenAI / Anthropic / Gemini / DeepSeek / Vercel AI SDK)
+
+Always use `UniChatList` + `useStreamingMessages` instead of `FlatList inverted`. Never reverse the `messages` array.
 
 ```tsx
-type Row = { id: string; title: string };
-<UniList<Row>
-  data={rows}
-  keyExtractor={row => row.id}
-  renderItem={(row, index) => <RowView row={row} index={index} />}
-  recycleItems
-  animateLayout
+import { useRef } from 'react';
+import { Text, View } from 'react-native';
+import {
+  UniChatList,
+  useStreamingMessages,
+  type StreamableMessage,
+  type UniChatListRef,
+} from 'react-native-unilist/chat';
+
+interface ChatMessage extends StreamableMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export function ChatScreen() {
+  const ref = useRef<UniChatListRef>(null);
+  const chat = useStreamingMessages<ChatMessage>({ flushIntervalMs: 32 });
+
+  const onSend = async (prompt: string) => {
+    chat.appendMessage({ id: `u-${Date.now()}`, role: 'user', text: prompt, createdAt: Date.now() });
+    const res = await fetch('https://your-backend.com/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
+    });
+    // Automatically handles OpenAI, Anthropic (including thinking_delta), Gemini (thought parts),
+    // DeepSeek (reasoning_content), Vercel AI SDK (0: / g:), and plain-text streams!
+    await chat.streamFrom(
+      { id: `a-${Date.now()}`, role: 'assistant', text: '', createdAt: Date.now() },
+      res
+    );
+  };
+
+  return (
+    <UniChatList<ChatMessage>
+      ref={ref}
+      messages={chat.messages}
+      isStreaming={chat.isStreaming}
+      onStopStreaming={chat.stop}
+      pinUserMessageToTop
+      groupByDate
+      showScrollToBottom
+      onLoadOlder={async () => chat.prependHistory(await fetchOlderPage())}
+      renderMessage={(msg) => (
+        <View style={{ padding: 12 }}>
+          {msg.reasoning ? <Text style={{ opacity: 0.6 }}>{msg.reasoning}</Text> : null}
+          {msg.toolCalls?.map((t) => (
+            <Text key={t.id}>{`${t.name}: ${t.status}`}</Text>
+          ))}
+          <Text>{msg.text}</Text>
+        </View>
+      )}
+    />
+  );
+}
+```
+
+### Manual Token / Reasoning / Tool-Call Control
+```tsx
+chat.startStream({ id: 'a1', role: 'assistant', text: '' });
+chat.appendReasoning('a1', 'Thinking step 1...');
+chat.upsertToolCall('a1', { id: 'tc1', name: 'search_web', status: 'running' });
+chat.upsertToolCall('a1', { id: 'tc1', name: 'search_web', status: 'complete', result: '3 docs' });
+chat.appendToken('a1', 'Here is the answer.');
+chat.finishStream('a1');
+```
+
+### Vercel AI SDK `useChat` Compatibility
+`useStreamingMessages` supports both `text` and `content`, and `UniChatList` accepts any message array directly from `@ai-sdk/react`:
+```tsx
+<UniChatList
+  messages={messages}
+  isStreaming={status === 'streaming'}
+  onStopStreaming={stop}
+  pinUserMessageToTop
+  groupByDate
+  renderMessage={(m) => <MessageBubble message={m} />}
 />
 ```
 
-Use stable IDs, not the default index key, for data that can be inserted, removed, reordered, or paginated. Keep `renderItem`, `keyExtractor`, and `swipeActions` stable with `useCallback`/`useMemo` if its parent updates often. Dynamic item heights work without `getItemLayout`; only provide it for known fixed dimensions. `recycleItems` is FlatList clipping/windowing, not a native cell recycler.
-
-## AI and chat
+## 2. Production Feed with State Machine, Cursor Pagination & Optional FlashList/LegendList
 
 ```tsx
-<UniList<Message>
-  chatMode data={messages} keyExtractor={message => message.id}
-  renderItem={message => <Bubble message={message} />}
-  onLoadOlder={fetchPreviousPage} onLoadNewer={fetchNextPage}
-  loadingOlder={olderPending} loadingNewer={newerPending}
-/>
+import { FlashList } from '@shopify/flash-list'; // optional
+import { UniList } from 'react-native-unilist';
+import { ElevatedCard } from 'react-native-unilist/cards';
+import { usePagination } from 'react-native-unilist/hooks';
+
+type Product = { id: string; name: string; price: string };
+
+export function CatalogScreen() {
+  const pager = usePagination<Product>({
+    pageSize: 20,
+    keyExtractor: (item) => item.id,
+    onLoadCursor: (cursor) => api.getProducts({ cursor }),
+  });
+
+  return (
+    <UniList<Product>
+      listComponent={FlashList}
+      layout="grid"
+      columns={2}
+      spacing={12}
+      data={pager.data}
+      keyExtractor={(item) => item.id}
+      loading={pager.loading && pager.data.length === 0}
+      skeletonPreset="grid"
+      error={pager.data.length === 0 ? pager.error : null}
+      onRetry={pager.retry}
+      refreshing={pager.refreshing}
+      onRefresh={pager.refresh}
+      loadingMore={pager.loadingMore}
+      loadMoreError={pager.data.length > 0 ? pager.error : null}
+      onRetryLoadMore={pager.retry}
+      hasMore={pager.hasMore}
+      endReachedText="No more items"
+      onEndReached={pager.loadMore}
+      recycleItems
+      renderItem={(item) => <ElevatedCard title={item.name} subtitle={item.price} />}
+    />
+  );
+}
 ```
 
-Do not use `inverted` with `chatMode`. Prepend earlier messages in chronological order. `maintainVisibleContentPosition` keeps on-screen content anchored. When streaming an assistant reply, immutably update the final message. The list follows only when the reader was already near the end. Do not put manually reversed data into chatMode.
-
-## Loading, gesture, and cards
+## 3. Search, Native Highlighting, Multi-Select, Swipe Actions & Dwell-Time Impressions
 
 ```tsx
+import { UniList } from 'react-native-unilist';
+import { ElevatedCard, HighlightedText } from 'react-native-unilist/cards';
+import { useSearch, useSelection } from 'react-native-unilist/hooks';
+
+const search = useSearch<Task>({ data: tasks, searchFields: ['title'], matchMode: 'allWords' });
+const selection = useSelection<Task>({ data: search.results, keyExtractor: (t) => t.id });
+
 <UniList<Task>
-  data={tasks} renderItem={task => <OutlinedCard title={task.title} />}
-  loading={isInitialLoad} skeletonCount={5} skeletonVariant="material"
+  data={search.results}
+  keyExtractor={(t) => t.id}
+  onItemImpression={(task) => analytics.track('task_seen', { id: task.id })}
   swipeActions={{
-    left: { label: 'Archive', onPress: task => archive(task.id) },
-    right: { label: 'Delete', color: '#dc2626', onPress: task => remove(task.id) },
+    confirmMode: 'reveal',
+    right: { label: 'Delete', color: '#dc2626', onPress: (t) => removeTask(t.id) },
   }}
+  renderItem={(task) => (
+    <ElevatedCard
+      selected={selection.isSelected(task.id)}
+      onLongPress={() => selection.enterSelectionMode(task.id)}
+      onPress={() => (selection.isSelectionMode ? selection.toggle(task.id) : openTask(task))}
+    >
+      <HighlightedText text={task.title} query={search.query} />
+    </ElevatedCard>
+  )}
 />
 ```
 
-An action fires after its threshold (default 72). Consumers own data mutation. `animateLayout` requests a React Native `LayoutAnimation` after a data identity change. Avoid competing application layout animations.
-
-## NativeWind and headless cards
-
-`className` is forwarded to native list and card surfaces. The consuming app must configure NativeWind. `headless` removes card chrome while retaining optional title/subtitle/children structure. For a true gradient, use `headless` with an app-owned gradient component.
-
-## Hooks and limits
-
-`usePagination<T>` serializes page loads; repeated `loadMore()` calls while one is in flight are ignored. A returned page shorter than `pageSize` sets `hasMore` false. `useSearch<T>` takes `searchFields: (keyof T)[]`, is safe for regex metacharacters, and returns unmodified items. Use `highlightText(value)` in text rendering.
-
-This package uses React Native FlatList. `recycleItems` tunes clipping/windowing; it does not allocate/rebind native views like a dedicated native recycler. Frame-rate and blank-cell outcomes must be tested in each consuming release build.
+## 4. Strict Generation Rules
+1. Never use `inverted` or reversed arrays with `UniChatList`; keep chronological order (oldest -> newest).
+2. Prefer `useStreamingMessages().streamFrom()` or `appendToken()` / `appendReasoning()` instead of raw per-token `setState`.
+3. Wire `onStopStreaming={chat.stop}` on `UniChatList` whenever streaming can be cancelled.
+4. Always pass `keyExtractor` to `usePagination` for deduplication on live/cursor feeds.
+5. Prefer subpath imports (`react-native-unilist/chat`, `/hooks`, `/cards`, `/layouts`, `/theme`) for optimal tree-shaking.

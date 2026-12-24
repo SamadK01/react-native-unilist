@@ -1,30 +1,123 @@
 {
   "name": "react-native-unilist",
-  "version": "2.0.0",
-  "description": "Fabric-ready virtualized lists, AI chat feeds, cards, and utilities for React Native.",
-  "main": "lib/module/index.js",
+  "version": "3.0.0",
+  "description": "Zero-dependency AI chat, LLM streaming & smart virtualized list engine for React Native & Expo. Works with FlatList, FlashList, or LegendList.",
+  "main": "lib/commonjs/index.js",
   "module": "lib/module/index.js",
-  "types": "lib/typescript/src/index.d.ts",
+  "types": "lib/typescript/commonjs/src/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/typescript/module/src/index.d.ts",
+        "default": "./lib/module/index.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/index.d.ts",
+        "default": "./lib/commonjs/index.js"
+      }
+    },
+    "./chat": {
+      "import": {
+        "types": "./lib/typescript/module/src/chat.d.ts",
+        "default": "./lib/module/chat.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/chat.d.ts",
+        "default": "./lib/commonjs/chat.js"
+      }
+    },
+    "./hooks": {
+      "import": {
+        "types": "./lib/typescript/module/src/hooks.d.ts",
+        "default": "./lib/module/hooks.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/hooks.d.ts",
+        "default": "./lib/commonjs/hooks.js"
+      }
+    },
+    "./cards": {
+      "import": {
+        "types": "./lib/typescript/module/src/cards.d.ts",
+        "default": "./lib/module/cards.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/cards.d.ts",
+        "default": "./lib/commonjs/cards.js"
+      }
+    },
+    "./layouts": {
+      "import": {
+        "types": "./lib/typescript/module/src/layouts.d.ts",
+        "default": "./lib/module/layouts.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/layouts.d.ts",
+        "default": "./lib/commonjs/layouts.js"
+      }
+    },
+    "./theme": {
+      "import": {
+        "types": "./lib/typescript/module/src/theme.d.ts",
+        "default": "./lib/module/theme.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/theme.d.ts",
+        "default": "./lib/commonjs/theme.js"
+      }
+    },
+    "./llms.txt": "./llms.txt",
+    "./package.json": "./package.json"
+  },
   "files": [
     "lib",
+    "!lib/**/*.map",
     "README.md",
     "LICENSE",
     "llms.txt"
   ],
   "sideEffects": false,
+  "homepage": "https://samadk01.github.io/react-native-unilist/",
+  "bugs": {
+    "url": "https://github.com/SamadK01/react-native-unilist/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/SamadK01/react-native-unilist.git"
   },
   "keywords": [
     "react-native",
+    "expo",
+    "ai-chat",
+    "chat-list",
+    "streaming",
+    "llm",
+    "sse",
+    "openai",
+    "anthropic",
+    "gemini",
+    "vercel-ai-sdk",
     "flatlist",
-    "scrollview",
-    "list",
+    "flashlist",
+    "legendlist",
+    "virtualized-list",
+    "sectionlist",
+    "masonry",
+    "carousel",
+    "skeleton",
+    "swipeable",
+    "pagination",
+    "infinite-scroll",
+    "nativewind",
+    "fabric",
+    "new-architecture",
     "unilist"
   ],
   "author": "SamadK01",
   "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "devDependencies": {
     "@react-native/babel-preset": "^0.79.7",
     "@types/jest": "^29.5.14",
@@ -35,11 +128,12 @@
     "typescript": "^5.8.3"
   },
   "peerDependencies": {
-    "react": ">=19.0.0",
-    "react-native": ">=0.76.0"
+    "react": ">=18.2.0",
+    "react-native": ">=0.74.0"
   },
   "scripts": {
-    "prepare": "bob build",
+    "prepare": "bob build && node -e \"const fs=require('fs'),p=require('path');(function w(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const fp=p.join(d,f.name);if(f.isDirectory())w(fp);else if(f.name.endsWith('.map'))fs.unlinkSync(fp)}})(p.resolve('lib'))\"",
+    "build": "rm -rf lib && npm run prepare",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand"
@@ -49,9 +143,19 @@
     "output": "lib",
     "targets": [
       [
+        "commonjs",
+        {
+          "esm": true,
+          "sourceMaps": false,
+          "configFile": "./babel.build.cjs"
+        }
+      ],
+      [
         "module",
         {
-          "esm": true
+          "esm": true,
+          "sourceMaps": false,
+          "configFile": "./babel.build.cjs"
         }
       ],
       [

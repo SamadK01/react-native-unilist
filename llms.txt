@@ -1,11 +1,30 @@
-# react-native-unilist v2
+# react-native-unilist v3
 
-Use `UniList<T>` for a React Native virtualized list. Pass `data`, `keyExtractor`, and `renderItem(item, index)`. `data` selects FlatList mode; omit it for ScrollView mode.
+Zero-dependency AI chat, universal LLM streaming & smart virtualized list engine for React Native (0.74+) and Expo (React 18 & 19). Dual CommonJS + ESM. Works out of the box with FlatList and accepts `listComponent={FlashList}` or `listComponent={LegendList}`.
 
-Recommended pattern: use `<UniList<T> data={items} keyExtractor={item => item.id} renderItem={item => <Row item={item} />} />`; do not rely on the default index key for mutable data. `recycleItems` enables conservative FlatList windowing; it is not native view recycling. `chatMode` is a bottom-aligned non-inverted chat feed with `onLoadOlder`, `onLoadNewer`, `loadingOlder`, and `loadingNewer`. `loading` shows `SkeletonList` only while the list is empty. `skeletonVariant` is modern, classic, glass, material, minimal, or neumorphic. `swipeActions` accepts typed left/right actions. `animateLayout` requests native layout transitions.
+## Subpath Imports
+- `react-native-unilist` — full bundle (`UniList`, `UniChatList`, hooks, cards, layouts, theme)
+- `react-native-unilist/chat` — `UniChatList`, `useStreamingMessages`, `consumeAIStream`, `parseAIStreamLine`
+- `react-native-unilist/hooks` — `usePagination`, `useSearch`, `useSelection`, `useViewability`, `useStreamingMessages`
+- `react-native-unilist/cards` — `ElevatedCard`, `OutlinedCard`, `FilledCard`, `GradientCard`, `GlassCard`, `Skeleton`, `SkeletonList`, `SwipeableItem`, `HighlightedText`
+- `react-native-unilist/layouts` — `GridLayout`, `MasonryLayout`, `CarouselLayout`
+- `react-native-unilist/theme` — `ThemeManager`, `useTheme`, `lightTheme`, `darkTheme`, `colorSchemes`
 
-Cards: ElevatedCard, OutlinedCard, FilledCard, GradientCard, GlassCard. All accept `className`, `headless`, `onPress`, `cardStyle`, and React Native `style`. GradientCard is dependency-free and uses a gradient-like fallback; use `headless` plus an app-owned gradient for a real gradient.
+## AI Chat & Universal LLM Streaming (`react-native-unilist/chat`)
+- Never use `inverted`. Pass chronological `messages` (oldest -> newest).
+- `useStreamingMessages<T>({ flushIntervalMs: 32 })`:
+  - `streamFrom(msg, fetchResponseOrStream)`: auto-parses OpenAI, Anthropic (`text_delta` + `thinking_delta`), Gemini (`parts` + `thought`), DeepSeek (`reasoning_content`), Vercel AI SDK (`0:` / `g:`), and plain-text streams with 32ms frame batching.
+  - `appendMessage`, `startStream`, `appendToken`, `appendReasoning`, `upsertToolCall`, `finishStream`, `abortStream`, `stop()`, `prependHistory` (deduplicated by `id`).
+- `UniChatList<T>`: `pinUserMessageToTop`, drag-safe RAF auto-follow, `onStopStreaming` floating stop pill, `showScrollToBottom` unread jump pill, `groupByDate` (`Today`/`Yesterday`), keyboard-aware defaults (`keyboardDismissMode="interactive"`, `automaticallyAdjustKeyboardInsets`), `isStreaming` typing indicator, `onLoadOlder`/`onLoadNewer`, `listComponent`, and `ref.scrollToMessage(id, { highlight: true })`.
 
-Hooks: `usePagination<T>({ pageSize, initialData, onLoadMore, onError })` and `useSearch<T>({ data, searchFields, debounceMs, caseSensitive, highlightResults })`. `useSearch` provides `highlightText` and never alters generic item values. For chat, prepend older messages in chronological order and immutably replace the final item for token streaming.
+## Smart Feeds (`UniList<T>`)
+- `layout`: `'list' | 'grid' | 'masonry' | 'carousel'`, `columns`, `getItemEstimatedHeight`.
+- `listComponent`: optional `FlashList` or `LegendList` adapter.
+- Built-in state machine: `loading` (`skeletonPreset`: `'card' | 'chat' | 'row' | 'grid'`), `error` + `onRetry`, `refreshing` + `onRefresh`, `loadingMore`, `loadMoreError` + `onRetryLoadMore`, `hasMore` + `endReachedText`.
+- `swipeActions` (`confirmMode`: `'release' | 'reveal'`), `onItemImpression`, `ref.scrollToId(id, { highlight: true })`, `sections` sticky headers, `className` (NativeWind).
 
-React 19+ and React Native 0.76+ are peer dependencies. Do not claim native recycler behavior, universal 60fps, or zero blank cells.
+## Hooks
+- `usePagination<T>`: `onLoadMore(page)` AND `onLoadCursor(cursor)`, `keyExtractor` deduplication, `retry`, `append`, `prepend`, `updateItem`, `removeItem`.
+- `useSearch<T>`: `matchMode` (`'contains' | 'allWords' | 'fuzzy'`), `filter`, `sort`, `getHighlightParts` + `<HighlightedText />`.
+- `useSelection<T>`: `mode` (`'single' | 'multiple'`), `toggle`, `selectAll`, `selectRange`, `enterSelectionMode`, `exitSelectionMode`.
+- `useViewability<T>`: referentially stable `viewabilityConfig` + `onViewableItemsChanged` with dwell timer.

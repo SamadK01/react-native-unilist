@@ -1,0 +1,30 @@
+# react-native-unilist v3
+
+Zero-dependency AI chat, universal LLM streaming & smart virtualized list engine for React Native (0.74+) and Expo (React 18 & 19). Dual CommonJS + ESM. Works out of the box with FlatList and accepts `listComponent={FlashList}` or `listComponent={LegendList}`.
+
+## Subpath Imports
+- `react-native-unilist` — full bundle (`UniList`, `UniChatList`, hooks, cards, layouts, theme)
+- `react-native-unilist/chat` — `UniChatList`, `useStreamingMessages`, `consumeAIStream`, `parseAIStreamLine`
+- `react-native-unilist/hooks` — `usePagination`, `useSearch`, `useSelection`, `useViewability`, `useStreamingMessages`
+- `react-native-unilist/cards` — `ElevatedCard`, `OutlinedCard`, `FilledCard`, `GradientCard`, `GlassCard`, `Skeleton`, `SkeletonList`, `SwipeableItem`, `HighlightedText`
+- `react-native-unilist/layouts` — `GridLayout`, `MasonryLayout`, `CarouselLayout`
+- `react-native-unilist/theme` — `ThemeManager`, `useTheme`, `lightTheme`, `darkTheme`, `colorSchemes`
+
+## AI Chat & Universal LLM Streaming (`react-native-unilist/chat`)
+- Never use `inverted`. Pass chronological `messages` (oldest -> newest).
+- `useStreamingMessages<T>({ flushIntervalMs: 32 })`:
+  - `streamFrom(msg, fetchResponseOrStream)`: auto-parses OpenAI, Anthropic (`text_delta` + `thinking_delta`), Gemini (`parts` + `thought`), DeepSeek (`reasoning_content`), Vercel AI SDK (`0:` / `g:`), and plain-text streams with 32ms frame batching.
+  - `appendMessage`, `startStream`, `appendToken`, `appendReasoning`, `upsertToolCall`, `finishStream`, `abortStream`, `stop()`, `prependHistory` (deduplicated by `id`).
+- `UniChatList<T>`: `pinUserMessageToTop`, drag-safe RAF auto-follow, `onStopStreaming` floating stop pill, `showScrollToBottom` unread jump pill, `groupByDate` (`Today`/`Yesterday`), keyboard-aware defaults (`keyboardDismissMode="interactive"`, `automaticallyAdjustKeyboardInsets`), `isStreaming` typing indicator, `onLoadOlder`/`onLoadNewer`, `listComponent`, and `ref.scrollToMessage(id, { highlight: true })`.
+
+## Smart Feeds (`UniList<T>`)
+- `layout`: `'list' | 'grid' | 'masonry' | 'carousel'`, `columns`, `getItemEstimatedHeight`.
+- `listComponent`: optional `FlashList` or `LegendList` adapter.
+- Built-in state machine: `loading` (`skeletonPreset`: `'card' | 'chat' | 'row' | 'grid'`), `error` + `onRetry`, `refreshing` + `onRefresh`, `loadingMore`, `loadMoreError` + `onRetryLoadMore`, `hasMore` + `endReachedText`.
+- `swipeActions` (`confirmMode`: `'release' | 'reveal'`), `onItemImpression`, `ref.scrollToId(id, { highlight: true })`, `sections` sticky headers, `className` (NativeWind).
+
+## Hooks
+- `usePagination<T>`: `onLoadMore(page)` AND `onLoadCursor(cursor)`, `keyExtractor` deduplication, `retry`, `append`, `prepend`, `updateItem`, `removeItem`.
+- `useSearch<T>`: `matchMode` (`'contains' | 'allWords' | 'fuzzy'`), `filter`, `sort`, `getHighlightParts` + `<HighlightedText />`.
+- `useSelection<T>`: `mode` (`'single' | 'multiple'`), `toggle`, `selectAll`, `selectRange`, `enterSelectionMode`, `exitSelectionMode`.
+- `useViewability<T>`: referentially stable `viewabilityConfig` + `onViewableItemsChanged` with dwell timer.

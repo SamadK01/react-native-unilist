@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>react-native-unilist v3 — AI Chat, LLM Streaming & Smart Lists for React Native</title>
+  <meta name="description" content="Zero-dependency AI chat, universal OpenAI/Anthropic/Gemini/Vercel AI SDK streaming, and smart virtualized list engine for React Native & Expo. Works with FlatList, FlashList, or LegendList." />
+  <meta property="og:title" content="react-native-unilist v3 — AI Chat & Smart Virtualized Lists for React Native" />
+  <meta property="og:description" content="ChatGPT-style prompt pinning, drag-safe 60fps LLM streaming, reasoning tokens, tool calls, BYO FlashList/LegendList adapter, and zero native dependencies." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #111520;
+      --surface-2: #171c2b;
+      --border: #232a3d;
+      --text: #f3f5fb;
+      --muted: #98a2bd;
+      --accent: #3b82f6;
+      --accent-2: #8b5cf6;
+      --green: #22c55e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(59,130,246,0.16), transparent 42%),
+                  radial-gradient(circle at 85% 10%, rgba(139,92,246,0.14), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(9, 11, 16, 0.75);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(59,130,246,0.18); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); font-weight: 700; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .hero { display: grid; grid-template-columns: 1.15fr 0.95fr; gap: 36px; padding: 56px 0 48px; align-items: center; }
+    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 32px; } }
+    h1 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; margin: 14px 0 16px; letter-spacing: -0.03em; }
+    .gradient-text { background: linear-gradient(135deg, #60a5fa 0%, #c084fc 60%, #34d399 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .lead { font-size: 17px; color: var(--muted); margin: 0 0 24px; max-width: 580px; }
+    .install-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+    .cmd {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 11px 16px; border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
+    }
+    .copy-btn {
+      background: var(--accent); color: #fff; border: 0; border-radius: 7px;
+      padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .meta-pill { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
+
+    /* Interactive phone simulator */
+    .phone {
+      background: #0d111a; border: 1px solid var(--border); border-radius: 26px;
+      overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column; height: 480px; position: relative;
+    }
+    .phone-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .phone-status { display: flex; align-items: center; gap: 6px; color: #34d399; font-weight: 600; font-size: 12px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .chat-scroll {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth;
+    }
+    .date-chip { align-self: center; font-size: 11px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+    .bubble { max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.48; }
+    .bubble.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .bubble.ai { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .reasoning { font-size: 11.5px; color: #a78bfa; background: rgba(139,92,246,0.1); border-left: 2px solid #8b5cf6; padding: 6px 8px; border-radius: 6px; margin-bottom: 6px; }
+    .tool-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
+    .spacer { flex-shrink: 0; transition: height 0.25s ease; }
+    .floating-pill {
+      position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+      border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; border: 0;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .jump-pill { background: var(--accent); color: #fff; display: none; }
+    .stop-pill { background: var(--surface); color: var(--text); border: 1px solid var(--border); display: none; }
+    .phone-bottom {
+      display: flex; gap: 8px; padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .sim-btn {
+      flex: 1; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+      border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .sim-btn.secondary { flex: 0 0 auto; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+
+    section { padding: 40px 0; }
+    h2 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 10px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: rgba(59,130,246,0.18); color: #93c5fd; border-color: rgba(59,130,246,0.5); }
+    pre {
+      margin: 0; background: #0c1018; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; overflow-x: auto; font-size: 13px; line-height: 1.55; color: #dbe7ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    footer { border-top: 1px solid var(--border); padding: 28px 0 44px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span>react-native-unilist</span>
+        <span class="badge">v3.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#recipes">Recipes</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="./llms-full.txt">llms-full.txt</a>
+        <a href="https://github.com/SamadK01/react-native-unilist">GitHub</a>
+        <a href="https://www.npmjs.com/package/react-native-unilist">npm</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="badge">0 Dependencies · React 18 &amp; 19 · New Architecture Ready</span>
+        <h1>The <span class="gradient-text">AI Chat &amp; Smart List</span> Engine for React Native.</h1>
+        <p class="lead">
+          Stop fighting <code>FlatList inverted</code>, broken SSE token streams, and repetitive feed boilerplate.
+          Ship ChatGPT-style prompt pinning, reasoning &amp; tool-call streaming, and smart lists that work with
+          <strong>FlatList, FlashList, or LegendList</strong>.
+        </p>
+        <div class="install-row">
+          <div class="cmd">
+            <code>npm install react-native-unilist</code>
+            <button class="copy-btn" onclick="copyInstall(this)">Copy</button>
+          </div>
+        </div>
+        <div class="pill-row">
+          <span class="meta-pill">Expo Go Ready</span>
+          <span class="meta-pill">Dual CJS + ESM</span>
+          <span class="meta-pill">OpenAI · Claude · Gemini · Vercel AI SDK</span>
+          <span class="meta-pill">Tree-Shakeable Subpaths</span>
+        </div>
+      </div>
+
+      <div class="phone" aria-label="Interactive UniChatList simulator">
+        <div class="phone-top">
+          <strong>UniChatList Simulator</strong>
+          <span class="phone-status"><span class="dot"></span><span id="simStatus">Following bottom</span></span>
+        </div>
+        <div class="chat-scroll" id="chatScroll">
+          <div class="date-chip">Today</div>
+          <div class="bubble user">Why is AI chat so hard in React Native?</div>
+          <div class="bubble ai">Because <code>FlatList inverted</code> breaks selection, short feeds, and keyboard UX — and raw SSE chunks fight your scroll!</div>
+          <div id="spacer" class="spacer" style="height:0px"></div>
+        </div>
+        <button id="stopPill" class="floating-pill stop-pill" onclick="stopSim()">■ Stop generating</button>
+        <button id="jumpPill" class="floating-pill jump-pill" onclick="jumpBottom()">↓ Latest</button>
+        <div class="phone-bottom">
+          <button class="sim-btn" onclick="triggerStream()">Stream AI Prompt (Try scrolling up!)</button>
+          <button class="sim-btn secondary" onclick="resetSim()">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Built for Modern AI Apps &amp; Production Feeds</h2>
+      <p class="sub">Everything teams rebuild 20 times — unified into one tiny, typed, dependency-free engine.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Universal LLM Streaming</h3>
+          <p><code>streamFrom(msg, fetchResponse)</code> parses OpenAI, Anthropic, Gemini, DeepSeek reasoning tokens, and Vercel AI SDK streams with 32ms frame batching and <code>stop()</code>.</p>
+        </div>
+        <div class="card">
+          <h3>ChatGPT Prompt Pinning</h3>
+          <p><code>pinUserMessageToTop</code> pins newly sent user prompts near the top while the assistant streams below — with zero scroll fighting when you drag up.</p>
+        </div>
+        <div class="card">
+          <h3>Bring-Your-Own Engine</h3>
+          <p>Zero-dep <code>FlatList</code> by default, or pass <code>listComponent={FlashList}</code> / <code>LegendList</code> to keep native recycling plus every UniList feature.</p>
+        </div>
+        <div class="card">
+          <h3>Unified State Machine</h3>
+          <p>Built-in theme-aware skeletons (<code>card | chat | row | grid</code>), empty error + Retry, pull-to-refresh, footer pagination spinner, and footer retry.</p>
+        </div>
+        <div class="card">
+          <h3>4 Layouts in One Prop</h3>
+          <p>Switch <code>layout="list" | "grid" | "masonry" | "carousel"</code> with shortest-column masonry, drag-aware autoplay carousel, and rotation-safe grids.</p>
+        </div>
+        <div class="card">
+          <h3>AI-Native Discovery</h3>
+          <p>Ships with <code>llms.txt</code>, <code>llms-full.txt</code>, <code>AGENTS.md</code>, and an installable Agent Skill for Cursor, Claude Code, and Antigravity.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="recipes">
+      <h2>Copy-Paste Recipes</h2>
+      <p class="sub">Import only what you need using tree-shakeable subpaths.</p>
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('chat', this)">AI Chat + SSE Stream</button>
+        <button class="tab" onclick="showTab('feed', this)">Smart Grid + FlashList</button>
+        <button class="tab" onclick="showTab('hooks', this)">Search + Selection + Swipe</button>
+      </div>
+      <pre id="codeBlock"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      MIT Licensed · Built by <a href="https://github.com/SamadK01">SamadK01</a> ·
+      <a href="./llms.txt">llms.txt</a> · <a href="./llms-full.txt">llms-full.txt</a> ·
+      <a href="https://github.com/SamadK01/react-native-unilist">GitHub Repository</a>
+    </div>
+  </footer>
+
+  <script>
+    const snippets = {
+      chat: `import { UniChatList, useStreamingMessages } from 'react-native-unilist/chat';
+
+const chat = useStreamingMessages({ flushIntervalMs: 32 });
+
+async function send(prompt: string) {
+  chat.appendMessage({ id: \`u-\${Date.now()}\`, role: 'user', text: prompt, createdAt: Date.now() });
+  const res = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ prompt }) });
+  // Auto-parses OpenAI, Anthropic, Gemini, DeepSeek reasoning, & Vercel AI SDK!
+  await chat.streamFrom({ id: \`a-\${Date.now()}\`, role: 'assistant', text: '', createdAt: Date.now() }, res);
+}
+
+<UniChatList
+  messages={chat.messages}
+  isStreaming={chat.isStreaming}
+  onStopStreaming={chat.stop}
+  pinUserMessageToTop
+  groupByDate
+  showScrollToBottom
+  renderMessage={(m) => <ChatBubble message={m} />}
+/>`,
+      feed: `import { FlashList } from '@shopify/flash-list'; // optional!
+import { UniList } from 'react-native-unilist';
+import { ElevatedCard } from 'react-native-unilist/cards';
+import { usePagination } from 'react-native-unilist/hooks';
+
+const pager = usePagination({
+  pageSize: 20,
+  keyExtractor: (item) => item.id,
+  onLoadCursor: (cursor) => api.getProducts({ cursor }),
+});
+
+<UniList
+  listComponent={FlashList}
+  layout="grid"
+  columns={2}
+  spacing={12}
+  data={pager.data}
+  loading={pager.loading && pager.data.length === 0}
+  error={pager.data.length === 0 ? pager.error : null}
+  onRetry={pager.retry}
+  refreshing={pager.refreshing}
+  onRefresh={pager.refresh}
+  loadingMore={pager.loadingMore}
+  onEndReached={pager.loadMore}
+  onItemImpression={(item) => analytics.track('viewed', { id: item.id })}
+  renderItem={(item) => <ElevatedCard title={item.name} subtitle={item.price} />}
+/>`,
+      hooks: `import { UniList } from 'react-native-unilist';
+import { ElevatedCard, HighlightedText } from 'react-native-unilist/cards';
+import { useSearch, useSelection } from 'react-native-unilist/hooks';
+
+const search = useSearch({ data: tasks, searchFields: ['title'], matchMode: 'allWords' });
+const selection = useSelection({ data: search.results, keyExtractor: (t) => t.id });
+
+<UniList
+  data={search.results}
+  keyExtractor={(t) => t.id}
+  swipeActions={{
+    confirmMode: 'reveal',
+    right: { label: 'Delete', color: '#dc2626', onPress: (t) => remove(t.id) },
+  }}
+  renderItem={(task) => (
+    <ElevatedCard
+      selected={selection.isSelected(task.id)}
+      onLongPress={() => selection.enterSelectionMode(task.id)}
+      onPress={() => selection.isSelectionMode ? selection.toggle(task.id) : open(task)}
+    >
+      <HighlightedText text={task.title} query={search.query} />
+    </ElevatedCard>
+  )}
+/>`
+    };
+    const codeBlock = document.getElementById('codeBlock');
+    codeBlock.textContent = snippets.chat;
+    function showTab(key, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      codeBlock.textContent = snippets[key];
+    }
+    function copyInstall(btn) {
+      navigator.clipboard?.writeText('npm install react-native-unilist');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    }
+
+    // Live interactive UniChatList simulator
+    const chatScroll = document.getElementById('chatScroll');
+    const spacer = document.getElementById('spacer');
+    const stopPill = document.getElementById('stopPill');
+    const jumpPill = document.getElementById('jumpPill');
+    const simStatus = document.getElementById('simStatus');
+    let following = true, streamTimer = null;
+
+    chatScroll.addEventListener('scroll', () => {
+      const dist = chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight;
+      if (dist > 40) {
+        following = false;
+        simStatus.textContent = 'Paused (user reading)';
+        jumpPill.style.display = 'block';
+        stopPill.style.bottom = '104px';
+      } else {
+        following = true;
+        simStatus.textContent = 'Following bottom';
+        jumpPill.style.display = 'none';
+        stopPill.style.bottom = '64px';
+      }
+    });
+
+    function jumpBottom() {
+      following = true;
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+      jumpPill.style.display = 'none';
+      simStatus.textContent = 'Following bottom';
+    }
+
+    function stopSim() {
+      if (streamTimer) clearInterval(streamTimer);
+      streamTimer = null;
+      stopPill.style.display = 'none';
+      spacer.style.height = '0px';
+    }
+
+    function resetSim() {
+      stopSim();
+      chatScroll.innerHTML = '<div class="date-chip">Today</div><div class="bubble user">Why is AI chat so hard in React Native?</div><div class="bubble ai">Because <code>FlatList inverted</code> breaks selection, short feeds, and keyboard UX — and raw SSE chunks fight your scroll!</div><div id="spacer" class="spacer" style="height:0px"></div>';
+    }
+
+    function triggerStream() {
+      stopSim();
+      const sp = document.getElementById('spacer');
+      const u = document.createElement('div');
+      u.className = 'bubble user';
+      u.textContent = 'Show me UniChatList v3 streaming with thinking & tool calls!';
+      chatScroll.insertBefore(u, sp);
+
+      sp.style.height = '210px';
+      following = true;
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+
+      const ai = document.createElement('div');
+      ai.className = 'bubble ai';
+      ai.innerHTML = '<div class="reasoning">Thinking: Batching tokens at 32ms cadence, checking drag state...</div><div class="tool-badge">✓ search_docs · complete</div><span class="txt"></span>';
+      chatScroll.insertBefore(ai, sp);
+      const txt = ai.querySelector('.txt');
+      stopPill.style.display = 'block';
+
+      const words = 'UniChatList v3 pins your prompt to the top, parses OpenAI / Anthropic / Gemini / Vercel AI SDK SSE streams with zero dependencies, never fights your thumb if you scroll up mid-stream, and works with FlatList, FlashList, or LegendList!'.split(' ');
+      let i = 0;
+      streamTimer = setInterval(() => {
+        if (i >= words.length) {
+          stopSim();
+          return;
+        }
+        txt.textContent += (i ? ' ' : '') + words[i++];
+        if (following) chatScroll.scrollTop = chatScroll.scrollHeight;
+      }, 85);
+    }
+  </script>
+</body>
+</html>
